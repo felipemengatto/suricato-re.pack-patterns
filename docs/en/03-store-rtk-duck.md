@@ -45,11 +45,12 @@ import type { Api } from '../api/createApi'
 import { rootReducer } from './rootReducer'
 
 // The HTTP client (chapter 4) enters as an extra argument of the thunks.
-export const createAppStore = ({ api }: { api: Api }) =>
-  configureStore({
+export const createAppStore = ({ api }: { api: Api }) => {
+  return configureStore({
     middleware: getDefault => getDefault({ thunk: { extraArgument: { api } } }),
     reducer: rootReducer
   })
+}
 
 export type AppStore = ReturnType<typeof createAppStore>
 export type AppDispatch = AppStore['dispatch']
@@ -144,12 +145,137 @@ The `name` is the key in the global store. Prefix it with the mini app name to a
 
 ## Selectors
 
-- Always read through a selector, never the whole store.
-- A selector that **derives** (filter/map) uses `createSelector`, otherwise it creates a new reference on every render and the component re-renders in a loop.
+A selector is just a function that receives the state and returns a piece of it:
 
 ```ts
-export const selectVisibleItems = createSelector(
-  [selectItems, selectLanguages],
-  (items, languages) => items.filter(item => languages.includes(item.language))
+const selectItems = (state: RootState) => state.news.items
+```
+
+### How `useAppSelector` decides to re-render
+
+Every time **any** action is dispatched, in any slice, from any mini app, `useAppSelector`:
+
+1. runs your selector again;
+2. compares the new result with the previous one using `===`;
+3. if they are equal, does nothing. If they are different, re-renders the component.
+
+The detail that catches everyone: `===` compares **reference**, not content. Two arrays with the same items are different if they are new arrays:
+
+```ts
+[1, 2] === [1, 2] // false: two different arrays
+const a = [1, 2]
+a === a           // true: the same array
+```
+
+So why does `state.news.items` work? Because Redux Toolkit (through Immer) only creates new objects for what changed. If an action changes `status`, `items` is still **the same array** as before, and `===` returns `true`.
+
+### Rule 1: read through a selector, and the smallest piece possible
+
+```tsx
+// ❌ The whole store: re-renders on every action in the whole app
+const state = useAppSelector(state => state)
+const items = state.news.items
+
+// ❌ The whole slice: re-renders when status, error or loadedAt change,
+// even if the screen only shows the items
+const news = useAppSelector(state => state.news)
+
+// ✅ Only what the screen uses, through the duck's selector
+const items = useAppSelector(selectItems)
+```
+
+| The component reads | Re-renders when |
+|---|---|
+| `state => state` | Any action, from any mini app |
+| `state => state.news` | Any field of the `news` slice changes |
+| `selectItems` | Only when the list of items changes |
+
+Using the duck's selector, instead of writing `state => state.news.items` in the component, brings two more benefits:
+
+- **The state shape stays hidden.** If the slice changes shape, you fix the selector and no component changes.
+- **It works before the slice exists.** A mini app slice is injected at runtime. Before injection, `state.news` is `undefined` and `state.news.items` crashes. The selectors returned by `injectInto` return the `initialState` in that case (TypeScript warns too, because injected slices are optional in `RootState`).
+
+### Rule 2: derived something? Use `createSelector`
+
+"Deriving" means computing something new from the state: `filter`, `map`, `sort`, `{ ...spread }`, building an object. All of these create a **new** array or object on every call.
+
+```tsx
+// ❌ filter creates a new array every time the selector runs
+const visible = useAppSelector(state =>
+  state.news.items.filter(item => item.read === false)
 )
 ```
+
+What happens: `useAppSelector` runs the selector on every action, gets a new array, `===` returns `false`, and the component re-renders. An action from the `profile` mini app makes the news screen re-render for no reason.
+
+And it gets worse with `useEffect`:
+
+```tsx
+// ❌ Infinite loop
+const visible = useAppSelector(state => state.news.items.filter(item => !item.read))
+
+useEffect(() => {
+  dispatch(trackVisible(visible.length))
+}, [dispatch, visible])
+```
+
+The effect dispatches an action → the selector runs and returns a new array → `visible` "changed" → the effect runs again → dispatches again → and so on forever.
+
+**The fix:** `createSelector` remembers the result. It only recomputes when the **inputs** change. If they did not change, it returns exactly the same array as before, and `===` returns `true`.
+
+```ts
+// news.selectors.ts
+import { createSelector } from '@reduxjs/toolkit'
+
+export const selectVisibleItems = createSelector(
+  [selectItems, selectLanguages], // inputs
+  (items, languages) => items.filter(item => languages.includes(item.language)) // computation
+)
+```
+
+Reading the example: as long as `items` and `languages` are the same, the `filter` does not run and the component gets the same array. When one of them changes, it recomputes once and returns a new array, and then the re-render is the right one.
+
+### When you need `createSelector`
+
+| Selector | Needed? | Why |
+|---|---|---|
+| `state => state.news.items` | No | Returns the same reference while it does not change |
+| `state => state.news.items.length` | No | Numbers compare by value |
+| `state => state.news.status === 'loading'` | No | Booleans compare by value |
+| `items.filter(...)`, `.map(...)`, `[...items].sort(...)` | **Yes** | Creates a new array |
+| `state => ({ items, status })` | **Yes**, or see below | Creates a new object |
+| `createSelector([selectItems], items => items)` | Makes no sense | Derives nothing; Redux Toolkit warns in dev |
+
+Rule of thumb: if the selector returns a **number, string or boolean**, or a piece that **already exists** in the state, you do not need it. If it returns an array or object **created on the spot**, you do.
+
+### Reading several fields at once
+
+Returning an object built on the spot falls into the same problem:
+
+```tsx
+// ❌ New object on every action
+const { items, status } = useAppSelector(state => ({
+  items: selectItems(state),
+  status: selectStatus(state)
+}))
+```
+
+Two simple ways out:
+
+```tsx
+// ✅ One useAppSelector per field (the simplest)
+const items = useAppSelector(selectItems)
+const status = useAppSelector(selectStatus)
+
+// ✅ Or compare field by field with shallowEqual
+import { shallowEqual } from 'react-redux'
+
+const { items, status } = useAppSelector(
+  state => ({ items: selectItems(state), status: selectStatus(state) }),
+  shallowEqual
+)
+```
+
+### How to spot the problem
+
+In dev, `react-redux` runs the selector twice with the same state. If the results differ, it warns in the console that the selector returned a different result for the same parameters. That warning almost always means: "a `createSelector` is missing here".

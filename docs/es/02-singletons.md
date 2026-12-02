@@ -37,14 +37,15 @@ import sharedDeps from '../shared-deps.json' with { type: 'json' }
 
 const require = createRequire(import.meta.url)
 
-export const getSharedDependencies = ({ eager }) =>
-  Object.fromEntries(
+export const getSharedDependencies = ({ eager }) => {
+  return Object.fromEntries(
     sharedDeps.map(name => {
       const { version } = require(`${name}/package.json`)
 
       return [name, { eager, requiredVersion: version, singleton: true }]
     })
   )
+}
 ```
 
 Host (`rspack.config.mjs`):
@@ -52,10 +53,12 @@ Host (`rspack.config.mjs`):
 ```js
 new Repack.plugins.ModuleFederationPluginV2({
   name: 'host',
-  remotes: getRemotes(),
+  remotes: getRemotes({ platform }),
   shared: getSharedDependencies({ eager: true })
 })
 ```
+
+`getRemotes` arma la URL de cada mini app en el CDN a partir del `runtimeVersion`. Mira [Cómo llega el host a la carpeta correcta](01-arquitectura.md#cómo-llega-el-host-a-la-carpeta-correcta).
 
 Mini app:
 
@@ -74,7 +77,7 @@ new Repack.plugins.ModuleFederationPluginV2({
 
 ## `requiredVersion` con la versión instalada
 
-El valor por defecto es `'*'`, y así una versión incompatible solo falla en runtime, en el celular del usuario. Al leer la versión real del `package.json`, Module Federation avisa cuando el host y la mini app difieren. Con `nodeLinker: hoisted` (pnpm) o workspaces, todos resuelven la misma versión.
+`getSharedDependencies` usa la versión instalada de cada lib como `requiredVersion`, y así Module Federation avisa cuando la mini app espera una versión distinta de la que está en el host. Qué significa ese aviso, qué se rompe y cómo mantener las versiones sincronizadas está en el [capítulo 5](05-versiones.md).
 
 ## Subrutas
 

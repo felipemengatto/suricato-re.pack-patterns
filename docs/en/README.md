@@ -16,7 +16,8 @@ Putting the three together without breaking anything is what this guide shows, w
 2. [Shared dependencies and singletons](02-singletons.md)
 3. [One store: Redux Toolkit + duck pattern](03-store-rtk-duck.md)
 4. [Thunks and API calls](04-thunks-api.md)
-5. [Rules and checklist](05-rules-checklist.md)
+5. [Versions: runtimeVersion and requiredVersion](05-versions.md)
+6. [Rules and checklist](06-rules-checklist.md)
 
 ## Summary in 5 lines
 

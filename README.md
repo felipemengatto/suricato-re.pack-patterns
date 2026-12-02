@@ -18,7 +18,8 @@ The official docs of Re.Pack, Module Federation and Redux explain each tool on i
 2. Shared dependencies and singletons
 3. One store: Redux Toolkit + duck pattern
 4. Thunks and API calls
-5. Rules and checklist
+5. Versions: runtimeVersion and requiredVersion
+6. Rules and checklist
 
 ## License
 

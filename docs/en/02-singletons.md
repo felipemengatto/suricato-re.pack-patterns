@@ -37,14 +37,15 @@ import sharedDeps from '../shared-deps.json' with { type: 'json' }
 
 const require = createRequire(import.meta.url)
 
-export const getSharedDependencies = ({ eager }) =>
-  Object.fromEntries(
+export const getSharedDependencies = ({ eager }) => {
+  return Object.fromEntries(
     sharedDeps.map(name => {
       const { version } = require(`${name}/package.json`)
 
       return [name, { eager, requiredVersion: version, singleton: true }]
     })
   )
+}
 ```
 
 Host (`rspack.config.mjs`):
@@ -52,10 +53,12 @@ Host (`rspack.config.mjs`):
 ```js
 new Repack.plugins.ModuleFederationPluginV2({
   name: 'host',
-  remotes: getRemotes(),
+  remotes: getRemotes({ platform }),
   shared: getSharedDependencies({ eager: true })
 })
 ```
+
+`getRemotes` builds each mini app's CDN URL from the `runtimeVersion`. See [How the host reaches the right folder](01-architecture.md#how-the-host-reaches-the-right-folder).
 
 Mini app:
 
@@ -74,7 +77,7 @@ new Repack.plugins.ModuleFederationPluginV2({
 
 ## `requiredVersion` with the installed version
 
-The default is `'*'`, so an incompatible version only fails at runtime, on the user's phone. By reading the real version from `package.json`, Module Federation warns when the host and the mini app differ. With `nodeLinker: hoisted` (pnpm) or workspaces, everyone resolves the same version.
+`getSharedDependencies` uses the installed version of each lib as `requiredVersion`, so Module Federation warns when the mini app expects a different version from the one in the host. What that warning means, what breaks and how to keep versions in sync is in [chapter 5](05-versions.md).
 
 ## Subpaths
 

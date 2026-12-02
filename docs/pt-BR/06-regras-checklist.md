@@ -1,4 +1,4 @@
-# 5. Regras e checklist
+# 6. Regras e checklist
 
 ## Regras
 
@@ -18,10 +18,12 @@
 - [ ] Algum import de mini app aponta para o host ou outro mini app?
 - [ ] Lib nova usada em mais de um pacote entrou em `shared-deps.json`?
 - [ ] Lib nova tem código nativo? Então entrou no host e o `runtimeVersion` subiu.
+- [ ] Mudou a versão de alguma lib de `shared-deps.json`? Então o `runtimeVersion` subiu.
 - [ ] O slice novo tem nome prefixado e é injetado, não adicionado no host?
 - [ ] Algum componente chama `fetch`?
 - [ ] Algum seletor cria array/objeto novo sem `createSelector`?
-- [ ] O thunk tem `condition` para não duplicar requisição?
+- [ ] Algum componente lê `state.<slice>` direto, em vez de usar o seletor do duck?
+- [ ] Dado global é carregado pelo host e só lido pelos mini apps?
 
 ## Erros comuns e causa
 
@@ -30,5 +32,5 @@
 | `could not find react-redux context value` | `react-redux` não é singleton, ou mini app criou o próprio `<Provider>` |
 | `Invalid hook call` | duas cópias de `react` |
 | Estado do mini app some ao reabrir | slice injetado com o mesmo nome por outro mini app |
-| Funciona em dev, quebra em produção | `requiredVersion: '*'` escondendo versão divergente |
+| Funciona em dev, quebra em produção | `requiredVersion` não definido (ninguém avisa que a versão divergiu) |
 | App instalado quebra após deploy de mini app | API do SDK mudou sem subir `runtimeVersion` |
