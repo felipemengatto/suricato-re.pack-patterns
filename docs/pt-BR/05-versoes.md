@@ -137,6 +137,8 @@ E se no passo 3 alguém **esquecesse** de subir o número? O mini app com 9.2.0 
 
 ## Como manter tudo sincronizado
 
+Os passos abaixo são para monorepo. Com mini apps em repositórios separados, veja o [capítulo 6](06-repos-separados.md).
+
 **1. Uma versão por lib no monorepo inteiro.** Com pnpm, use o `catalog`: a versão é escrita uma vez e todos os pacotes apontam para ela.
 
 `pnpm-workspace.yaml`:

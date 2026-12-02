@@ -17,7 +17,8 @@ Juntar os três sem quebrar nada é o que este guia mostra, com código.
 3. [Uma store: Redux Toolkit + duck pattern](03-store-rtk-duck.md)
 4. [Thunks e chamadas de API](04-thunks-api.md)
 5. [Versões: runtimeVersion e requiredVersion](05-versoes.md)
-6. [Regras e checklist](06-regras-checklist.md)
+6. [Mini apps em repositórios separados](06-repos-separados.md)
+7. [Regras e checklist](07-regras-checklist.md)
 
 ## Resumo em 5 linhas
 

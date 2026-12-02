@@ -1,4 +1,4 @@
-# 6. Regras e checklist
+# 7. Regras e checklist
 
 ## Regras
 
@@ -24,6 +24,7 @@
 - [ ] Algum seletor cria array/objeto novo sem `createSelector`?
 - [ ] Algum componente lê `state.<slice>` direto, em vez de usar o seletor do duck?
 - [ ] Dado global é carregado pelo host e só lido pelos mini apps?
+- [ ] (Repos separados) O mini app usa a versão exata do SDK e das `peerDependencies` dele?
 
 ## Erros comuns e causa
 

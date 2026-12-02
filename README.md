@@ -19,7 +19,8 @@ The official docs of Re.Pack, Module Federation and Redux explain each tool on i
 3. One store: Redux Toolkit + duck pattern
 4. Thunks and API calls
 5. Versions: runtimeVersion and requiredVersion
-6. Rules and checklist
+6. Mini apps in separate repositories
+7. Rules and checklist
 
 ## License
 

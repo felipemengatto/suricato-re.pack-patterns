@@ -137,6 +137,8 @@ aws s3 sync <carpeta del build>/android "s3://my-bucket/live/$RUNTIME_VERSION/ne
 
 ## Cómo mantener todo sincronizado
 
+Los pasos de abajo son para monorepo. Con mini apps en repositorios separados, mira el [capítulo 6](06-repos-separados.md).
+
 **1. Una versión por lib en todo el monorepo.** Con pnpm, usa el `catalog`: la versión se escribe una vez y todos los paquetes apuntan a ella.
 
 `pnpm-workspace.yaml`:

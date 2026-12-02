@@ -137,6 +137,8 @@ What if in step 3 someone **forgot** to bump the number? The mini app with 9.2.0
 
 ## How to keep everything in sync
 
+The steps below are for a monorepo. With mini apps in separate repositories, see [chapter 6](06-separate-repos.md).
+
 **1. One version per lib across the whole monorepo.** With pnpm, use the `catalog`: the version is written once and every package points to it.
 
 `pnpm-workspace.yaml`:

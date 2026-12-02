@@ -12,7 +12,7 @@ O mesmo vale para `react`, `@reduxjs/toolkit` (instâncias de middleware) e o pr
 
 ## A solução: uma lista única de singletons
 
-Mantenha a lista em **um lugar só**, dentro do SDK, e gere o `shared` do host e dos mini apps a partir dela.
+Mantenha a lista em **um lugar só**, dentro do SDK, e gere o `shared` do host e dos mini apps a partir dela. (Com mini apps em repositórios separados, a lista vem das `peerDependencies` do SDK; veja o [capítulo 6](06-repos-separados.md).)
 
 `packages/sdk/shared-deps.json`:
 

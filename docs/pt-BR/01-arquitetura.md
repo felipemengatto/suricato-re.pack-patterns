@@ -18,6 +18,8 @@ monorepo/
     mini-app-profile/# container MF "profile"
 ```
 
+Prefere cada mini app no próprio repositório git? Dá, e o [capítulo 6](06-repos-separados.md) mostra o que muda.
+
 ## A regra de importação
 
 ```
