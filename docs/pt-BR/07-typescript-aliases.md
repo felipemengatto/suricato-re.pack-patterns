@@ -70,7 +70,7 @@ module.exports = {
 No código do host:
 
 ```ts
-import { NewsTab } from '@/remotes/NewsTab'
+import { CardsTab } from '@/remotes/CardsTab'
 import { HomeScreen } from '@/screens/HomeScreen'
 ```
 
@@ -80,7 +80,7 @@ O alias `@` só pega imports que começam com `@/`. Pacotes com escopo, como `@m
 
 É a mesma configuração do host, apontando para a pasta do próprio mini app.
 
-`packages/mini-app-news/tsconfig.json`:
+`packages/mini-app-cards/tsconfig.json`:
 
 ```json
 {
@@ -92,7 +92,7 @@ O alias `@` só pega imports que começam com `@/`. Pacotes com escopo, como `@m
 }
 ```
 
-`packages/mini-app-news/rspack.config.mjs` (só o trecho do `resolve`):
+`packages/mini-app-cards/rspack.config.mjs` (só o trecho do `resolve`):
 
 ```js
 resolve: {
@@ -103,7 +103,7 @@ resolve: {
 }
 ```
 
-`packages/mini-app-news/jest.config.js`:
+`packages/mini-app-cards/jest.config.js`:
 
 ```js
 module.exports = {
@@ -117,7 +117,7 @@ module.exports = {
 No código do mini app:
 
 ```ts
-import { loadFeed, selectItems } from '@/ducks/news'
+import { loadCards, selectCards } from '@/ducks/cards'
 ```
 
 Num repositório separado ([capítulo 6](06-repos-separados.md)), a configuração é a mesma.
@@ -191,6 +191,6 @@ E no Jest: `'^@/(.*)$': '<rootDir>/$1'`.
 ## Regras
 
 - O mesmo `@/` no host e em cada mini app é seguro: cada build lê só a própria configuração.
-- Nunca crie alias para a pasta de **outro** pacote (ex.: `@news/*` → `../mini-app-news/src/*`). Isso fura a regra de importação do [capítulo 1](01-arquitetura.md): mini app não importa do host nem de outro mini app.
+- Nunca crie alias para a pasta de **outro** pacote (ex.: `@investments/*` → `../mini-app-investments/src/*`). Isso fura a regra de importação do [capítulo 1](01-arquitetura.md): mini app não importa do host nem de outro mini app.
 - No SDK, só imports relativos (a não ser que ele seja compilado com `tsc-alias` antes de publicar).
 - Alias novo entra nos três lugares: `tsconfig.json`, `rspack.config.mjs` e `jest.config.js`.

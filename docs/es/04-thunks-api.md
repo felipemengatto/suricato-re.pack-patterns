@@ -62,14 +62,14 @@ Dos cosas distintas suelen llamarse "API": el **cliente HTTP** y los **endpoints
 | Dato | Ejemplo | Thunk y slice viven en | Quién despacha | Quién lee |
 |---|---|---|---|---|
 | Global, lo usan todos | Perfil del usuario, sesión | `sdk/src/ducks/<feature>` | El host (en el login, al abrir la app) | El host y cualquier mini app, por el selector del SDK |
-| De una sola mini app | Feed de noticias | `mini-app-x/src/ducks/<feature>` | La pantalla de la mini app | Solo esa mini app |
+| De una sola mini app | Lista de tarjetas | `mini-app-x/src/ducks/<feature>` | La pantalla de la mini app | Solo esa mini app |
 | Solo del host | Onboarding | `host/src/ducks/<feature>` | El host | Solo el host |
 
 ### API del SDK
 
 - El thunk y el slice son del SDK y se exportan desde `@my-org/sdk`.
 - **El host lo carga**, una vez, en el momento correcto (login, apertura de la app). Las mini apps solo **leen** por el selector. Si cada mini app despachara su propio `loadProfile`, el mismo endpoint se llamaría varias veces.
-- Una mini app puede despachar un thunk del SDK cuando necesita **actualizar** un dato global. Ejemplo: después de editar el nombre, la mini app de perfil llama a `loadProfile()` para que todos vean el nombre nuevo.
+- Una mini app puede despachar un thunk del SDK cuando necesita **actualizar** un dato global. Ejemplo: después de que el cliente actualiza sus datos personales en la mini app de seguros, esta llama a `loadProfile()` para que el host y las otras mini apps vean el nombre nuevo.
 - ¿Cambió un thunk o un selector del SDK? Es un cambio de API del SDK: sube el `runtimeVersion` ([capítulo 5](05-versiones.md)).
 
 ### API de la mini app
@@ -80,17 +80,17 @@ Dos cosas distintas suelen llamarse "API": el **cliente HTTP** y los **endpoints
 
 ### Mini app que habla con otro backend
 
-Si la mini app usa un servicio con otra URL base, crea su propio cliente con el mismo `createApi` del SDK:
+Si la mini app usa un servicio con otra URL base (ej.: la mini app de inversiones hablando con la API de la corredora), crea su propio cliente con el mismo `createApi` del SDK:
 
-`mini-app-news/src/api/newsClient.ts`:
+`mini-app-investments/src/api/brokerClient.ts`:
 
 ```ts
 import { createApi } from '@my-org/sdk'
 
-export const newsClient = createApi('https://news.example.com')
+export const brokerClient = createApi('https://broker.example.com')
 ```
 
-El thunk usa `newsClient.get(...)` en lugar de `extra.api.get(...)`. El costo es que el cliente ya no viene de la store, así que en las pruebas cambias el módulo con `jest.mock('../../api/newsClient')`. Úsalo solo cuando la URL base sea realmente otra.
+El thunk usa `brokerClient.get(...)` en lugar de `extra.api.get(...)`. El costo es que el cliente ya no viene de la store, así que en las pruebas cambias el módulo con `jest.mock('../../api/brokerClient')`. Úsalo solo cuando la URL base sea realmente otra.
 
 ## La regla de negocio vive en el duck
 
@@ -108,63 +108,63 @@ pantalla monta → dispatch(thunk) → pending: status 'loading' → spinner
 
 La pantalla solo hace dos cosas: despacha el thunk y lee por selector. El que sabe hablar con la API es el thunk, y el que guarda el resultado es el slice.
 
-### En la mini app: feed de noticias
+### En la mini app: lista de tarjetas
 
-El dato es solo de la mini app `news`, así que todo vive en su duck.
+El dato es solo de la mini app `cards`, así que todo vive en su duck.
 
-`mini-app-news/src/ducks/news/news.types.ts`:
+`mini-app-cards/src/ducks/cards/cards.types.ts`:
 
 ```ts
-export type NewsItem = {
+export type Card = {
   id: string
-  language: string
-  read: boolean
-  title: string
+  lastDigits: string
+  nickname: string
+  status: 'active' | 'blocked'
 }
 
-export type NewsState = {
+export type CardsState = {
   error: string | null
-  items: NewsItem[]
+  items: Card[]
   loadedAt: number | null
   status: 'error' | 'idle' | 'loading' | 'success'
 }
 ```
 
-`mini-app-news/src/ducks/news/news.thunks.ts`:
+`mini-app-cards/src/ducks/cards/cards.thunks.ts`:
 
 ```ts
 import { createAppThunk } from '@my-org/sdk'
 
-import type { NewsItem } from './news.types'
+import type { Card } from './cards.types'
 
-export const loadFeed = createAppThunk('news/feed/load', async (_: void, { extra }) => {
-  return extra.api.get<NewsItem[]>('/news/feed')
+export const loadCards = createAppThunk('cards/list/load', async (_: void, { extra }) => {
+  return extra.api.get<Card[]>('/cards')
 })
 ```
 
-`mini-app-news/src/ducks/news/news.slice.ts`: es el slice del [capítulo 3](03-store-rtk-duck.md#la-mini-app-inyecta-su-propio-slice), con un selector más para el error:
+`mini-app-cards/src/ducks/cards/cards.slice.ts`: es el slice del [capítulo 3](03-store-rtk-duck.md#la-mini-app-inyecta-su-propio-slice), con un selector más para el error:
 
 ```ts
   selectors: {
+    selectCards: state => state.items,
     selectError: state => state.error,
-    selectItems: state => state.items,
     selectStatus: state => state.status
   }
 ```
 
 ```ts
-export const { selectError, selectItems, selectStatus } = newsSlice.selectors
+export const { selectCards, selectError, selectStatus } = cardsSlice.selectors
 ```
 
-`mini-app-news/src/ducks/news/index.ts` (la única puerta de entrada del duck):
+`mini-app-cards/src/ducks/cards/index.ts` (la única puerta de entrada del duck):
 
 ```ts
-export { loadFeed } from './news.thunks'
-export { reset, selectError, selectItems, selectStatus } from './news.slice'
-export type { NewsItem } from './news.types'
+export { loadCards } from './cards.thunks'
+export { reset, selectCards, selectError, selectStatus } from './cards.slice'
+export type { Card } from './cards.types'
 ```
 
-`mini-app-news/src/screens/NewsScreen.tsx`:
+`mini-app-cards/src/screens/CardsScreen.tsx`:
 
 ```tsx
 import { useEffect } from 'react'
@@ -172,16 +172,16 @@ import { ActivityIndicator, Button, FlatList, Text, View } from 'react-native'
 
 import { useAppDispatch, useAppSelector } from '@my-org/sdk'
 
-import { loadFeed, selectError, selectItems, selectStatus } from '../ducks/news'
+import { loadCards, selectCards, selectError, selectStatus } from '../ducks/cards'
 
-export const NewsScreen = () => {
+export const CardsScreen = () => {
   const dispatch = useAppDispatch()
-  const items = useAppSelector(selectItems)
+  const cards = useAppSelector(selectCards)
   const status = useAppSelector(selectStatus)
   const error = useAppSelector(selectError)
 
   useEffect(() => {
-    dispatch(loadFeed())
+    dispatch(loadCards())
   }, [dispatch])
 
   if (status === 'idle' || status === 'loading') {
@@ -192,16 +192,16 @@ export const NewsScreen = () => {
     return (
       <View>
         <Text>{error}</Text>
-        <Button onPress={() => dispatch(loadFeed())} title="Reintentar" />
+        <Button onPress={() => dispatch(loadCards())} title="Reintentar" />
       </View>
     )
   }
 
   return (
     <FlatList
-      data={items}
-      keyExtractor={item => item.id}
-      renderItem={({ item }) => <Text>{item.title}</Text>}
+      data={cards}
+      keyExtractor={card => card.id}
+      renderItem={({ item: card }) => <Text>{card.nickname} •••• {card.lastDigits}</Text>}
     />
   )
 }
@@ -209,11 +209,11 @@ export const NewsScreen = () => {
 
 Qué pasa, paso a paso:
 
-1. El host abre la pestaña de noticias y carga la mini app.
-2. `NewsScreen` importa del duck, el módulo del slice se evalúa y el slice `news` se inyecta en la store.
-3. La pantalla monta y despacha `loadFeed()`.
-4. `loadFeed.pending` → `status: 'loading'` → spinner.
-5. El thunk llama a `extra.api.get('/news/feed')` con el cliente que creó el host.
+1. El host abre la pestaña de tarjetas y carga la mini app.
+2. `CardsScreen` importa del duck, el módulo del slice se evalúa y el slice `cards` se inyecta en la store.
+3. La pantalla monta y despacha `loadCards()`.
+4. `loadCards.pending` → `status: 'loading'` → spinner.
+5. El thunk llama a `extra.api.get('/cards')` con el cliente que creó el host.
 6. Salió bien: `fulfilled` → `items` lleno, `status: 'success'` → lista. Salió mal: `rejected` → `error` lleno → pantalla de error con "Reintentar".
 
 ### En el host: saludo con el perfil del usuario
@@ -324,11 +324,11 @@ const profile = useAppSelector(selectProfile)
 
 ### Resumen de los dos ejemplos
 
-| | Mini app (`news`) | Host (perfil) |
+| | Mini app (`cards`) | Host (perfil) |
 |---|---|---|
-| Dónde vive el duck | `mini-app-news/src/ducks/news` | `sdk/src/ducks/session` |
+| Dónde vive el duck | `mini-app-cards/src/ducks/cards` | `sdk/src/ducks/session` |
 | Cómo entra el slice en la store | `injectInto` cuando carga la mini app | `combineSlices` desde el inicio |
-| Quién despacha el thunk | `NewsScreen` | La `HomeScreen` del host |
+| Quién despacha el thunk | `CardsScreen` | La `HomeScreen` del host |
 | Quién lee | Solo la mini app | El host y todas las mini apps |
 | ¿Cambió el thunk, hay que subir el `runtimeVersion`? | No | Sí (es API del SDK) |
 ## Prueba del thunk
@@ -337,9 +337,9 @@ const profile = useAppSelector(selectProfile)
 const api = { get: jest.fn().mockResolvedValue([{ id: '1' }]) }
 const store = createAppStore({ api })
 
-await store.dispatch(loadFeed())
+await store.dispatch(loadCards())
 
-expect(selectItems(store.getState())).toEqual([{ id: '1' }])
+expect(selectCards(store.getState())).toEqual([{ id: '1' }])
 ```
 
 Como la store viene de una fábrica, cada prueba empieza con una store nueva, sin `reset` manual.

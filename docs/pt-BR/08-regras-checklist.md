@@ -11,7 +11,7 @@
 7. API só em thunk, dentro do duck do dono.
 8. Seletor derivado usa `createSelector`.
 9. Mudou API do SDK, nativo ou forma da store raiz → sobe o `runtimeVersion`.
-10. Carregue mini apps com `lazy(() => import('news/App'))` + `Suspense` + `ErrorBoundary` no host, para falha de rede não derrubar o app.
+10. Carregue mini apps com `lazy(() => import('cards/App'))` + `Suspense` + `ErrorBoundary` no host, para falha de rede não derrubar o app.
 
 ## Checklist antes do merge
 

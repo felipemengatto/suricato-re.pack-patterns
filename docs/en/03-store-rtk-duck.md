@@ -3,13 +3,13 @@
 ## Structure of a duck
 
 ```
-ducks/news/
-  __tests__/news.test.ts
+ducks/cards/
+  __tests__/cards.test.ts
   index.ts            # public API of the duck
-  news.slice.ts       # createSlice: state and reducers
-  news.thunks.ts      # createAsyncThunk: API calls
-  news.selectors.ts   # selectors (createSelector when deriving)
-  news.types.ts       # state types
+  cards.slice.ts      # createSlice: state and reducers
+  cards.thunks.ts     # createAsyncThunk: API calls
+  cards.selectors.ts  # selectors (createSelector when deriving)
+  cards.types.ts      # state types
 ```
 
 Rule: a component never imports an internal file of the duck, only `index.ts`.
@@ -91,46 +91,46 @@ A mini app does **not** create a store or a `<Provider>`. It is rendered inside 
 
 ## The mini app injects its own slice
 
-`mini-app-news/src/ducks/news/news.slice.ts`:
+`mini-app-cards/src/ducks/cards/cards.slice.ts`:
 
 ```ts
 import { createSlice, type WithSlice } from '@reduxjs/toolkit'
 
 import { rootReducer } from '@my-org/sdk'
 
-import { loadFeed } from './news.thunks'
-import type { NewsState } from './news.types'
+import { loadCards } from './cards.thunks'
+import type { CardsState } from './cards.types'
 
-const initialState: NewsState = { error: null, items: [], loadedAt: null, status: 'idle' }
+const initialState: CardsState = { error: null, items: [], loadedAt: null, status: 'idle' }
 
 const slice = createSlice({
   extraReducers: builder => {
     builder
-      .addCase(loadFeed.pending, state => { state.status = 'loading' })
-      .addCase(loadFeed.fulfilled, (state, action) => {
+      .addCase(loadCards.pending, state => { state.status = 'loading' })
+      .addCase(loadCards.fulfilled, (state, action) => {
         state.items = action.payload
         state.loadedAt = Date.now()
         state.status = 'success'
       })
-      .addCase(loadFeed.rejected, (state, action) => {
+      .addCase(loadCards.rejected, (state, action) => {
         state.error = action.error.message ?? 'unknown'
         state.status = 'error'
       })
   },
   initialState,
-  name: 'news',
+  name: 'cards',
   reducers: { reset: () => initialState },
   selectors: {
-    selectItems: state => state.items,
+    selectCards: state => state.items,
     selectStatus: state => state.status
   }
 })
 
 // Injects into the SDK root reducer when the mini app module loads.
-export const newsSlice = slice.injectInto(rootReducer)
+export const cardsSlice = slice.injectInto(rootReducer)
 
-export const { reset } = newsSlice.actions
-export const { selectItems, selectStatus } = newsSlice.selectors
+export const { reset } = cardsSlice.actions
+export const { selectCards, selectStatus } = cardsSlice.selectors
 
 declare module '@my-org/sdk' {
   interface LazyLoadedSlices extends WithSlice<typeof slice> {}
@@ -141,14 +141,14 @@ declare module '@my-org/sdk' {
 
 ## Slice names
 
-The `name` is the key in the global store. Prefix it with the mini app name to avoid collisions: `news/feed`, `profile/settings`. Two mini apps injecting the same name silently overwrite each other.
+The `name` is the key in the global store. Prefix it with the mini app name to avoid collisions: `cards/list`, `investments/portfolio`. Two mini apps injecting the same name silently overwrite each other.
 
 ## Selectors
 
 A selector is just a function that receives the state and returns a piece of it:
 
 ```ts
-const selectItems = (state: RootState) => state.news.items
+const selectCards = (state: RootState) => state.cards.items
 ```
 
 ### How `useAppSelector` decides to re-render
@@ -167,33 +167,33 @@ const a = [1, 2]
 a === a           // true: the same array
 ```
 
-So why does `state.news.items` work? Because Redux Toolkit (through Immer) only creates new objects for what changed. If an action changes `status`, `items` is still **the same array** as before, and `===` returns `true`.
+So why does `state.cards.items` work? Because Redux Toolkit (through Immer) only creates new objects for what changed. If an action changes `status`, `items` is still **the same array** as before, and `===` returns `true`.
 
 ### Rule 1: read through a selector, and the smallest piece possible
 
 ```tsx
 // ❌ The whole store: re-renders on every action in the whole app
 const state = useAppSelector(state => state)
-const items = state.news.items
+const items = state.cards.items
 
 // ❌ The whole slice: re-renders when status, error or loadedAt change,
-// even if the screen only shows the items
-const news = useAppSelector(state => state.news)
+// even if the screen only shows the cards
+const cardsState = useAppSelector(state => state.cards)
 
 // ✅ Only what the screen uses, through the duck's selector
-const items = useAppSelector(selectItems)
+const cards = useAppSelector(selectCards)
 ```
 
 | The component reads | Re-renders when |
 |---|---|
 | `state => state` | Any action, from any mini app |
-| `state => state.news` | Any field of the `news` slice changes |
-| `selectItems` | Only when the list of items changes |
+| `state => state.cards` | Any field of the `cards` slice changes |
+| `selectCards` | Only when the list of cards changes |
 
-Using the duck's selector, instead of writing `state => state.news.items` in the component, brings two more benefits:
+Using the duck's selector, instead of writing `state => state.cards.items` in the component, brings two more benefits:
 
 - **The state shape stays hidden.** If the slice changes shape, you fix the selector and no component changes.
-- **It works before the slice exists.** A mini app slice is injected at runtime. Before injection, `state.news` is `undefined` and `state.news.items` crashes. The selectors returned by `injectInto` return the `initialState` in that case (TypeScript warns too, because injected slices are optional in `RootState`).
+- **It works before the slice exists.** A mini app slice is injected at runtime. Before injection, `state.cards` is `undefined` and `state.cards.items` crashes. The selectors returned by `injectInto` return the `initialState` in that case (TypeScript warns too, because injected slices are optional in `RootState`).
 
 ### Rule 2: derived something? Use `createSelector`
 
@@ -201,50 +201,50 @@ Using the duck's selector, instead of writing `state => state.news.items` in the
 
 ```tsx
 // ❌ filter creates a new array every time the selector runs
-const visible = useAppSelector(state =>
-  state.news.items.filter(item => item.read === false)
+const activeCards = useAppSelector(state =>
+  state.cards.items.filter(card => card.status === 'active')
 )
 ```
 
-What happens: `useAppSelector` runs the selector on every action, gets a new array, `===` returns `false`, and the component re-renders. An action from the `profile` mini app makes the news screen re-render for no reason.
+What happens: `useAppSelector` runs the selector on every action, gets a new array, `===` returns `false`, and the component re-renders. An action from the `investments` mini app makes the cards screen re-render for no reason.
 
 And it gets worse with `useEffect`:
 
 ```tsx
 // ❌ Infinite loop
-const visible = useAppSelector(state => state.news.items.filter(item => !item.read))
+const activeCards = useAppSelector(state => state.cards.items.filter(card => card.status === 'active'))
 
 useEffect(() => {
-  dispatch(trackVisible(visible.length))
-}, [dispatch, visible])
+  dispatch(trackActiveCards(activeCards.length))
+}, [dispatch, activeCards])
 ```
 
-The effect dispatches an action → the selector runs and returns a new array → `visible` "changed" → the effect runs again → dispatches again → and so on forever.
+The effect dispatches an action → the selector runs and returns a new array → `activeCards` "changed" → the effect runs again → dispatches again → and so on forever.
 
 **The fix:** `createSelector` remembers the result. It only recomputes when the **inputs** change. If they did not change, it returns exactly the same array as before, and `===` returns `true`.
 
 ```ts
-// news.selectors.ts
+// cards.selectors.ts
 import { createSelector } from '@reduxjs/toolkit'
 
-export const selectVisibleItems = createSelector(
-  [selectItems, selectLanguages], // inputs
-  (items, languages) => items.filter(item => languages.includes(item.language)) // computation
+export const selectVisibleCards = createSelector(
+  [selectCards, selectShowBlockedCards], // inputs
+  (cards, showBlocked) => (showBlocked ? cards : cards.filter(card => card.status === 'active')) // computation
 )
 ```
 
-Reading the example: as long as `items` and `languages` are the same, the `filter` does not run and the component gets the same array. When one of them changes, it recomputes once and returns a new array, and then the re-render is the right one.
+Reading the example: as long as `cards` and `showBlocked` (the global preference to show blocked cards) are the same, the `filter` does not run and the component gets the same array. When one of them changes, it recomputes once and returns a new array, and then the re-render is the right one.
 
 ### When you need `createSelector`
 
 | Selector | Needed? | Why |
 |---|---|---|
-| `state => state.news.items` | No | Returns the same reference while it does not change |
-| `state => state.news.items.length` | No | Numbers compare by value |
-| `state => state.news.status === 'loading'` | No | Booleans compare by value |
-| `items.filter(...)`, `.map(...)`, `[...items].sort(...)` | **Yes** | Creates a new array |
-| `state => ({ items, status })` | **Yes**, or see below | Creates a new object |
-| `createSelector([selectItems], items => items)` | Makes no sense | Derives nothing; Redux Toolkit warns in dev |
+| `state => state.cards.items` | No | Returns the same reference while it does not change |
+| `state => state.cards.items.length` | No | Numbers compare by value |
+| `state => state.cards.status === 'loading'` | No | Booleans compare by value |
+| `cards.filter(...)`, `.map(...)`, `[...cards].sort(...)` | **Yes** | Creates a new array |
+| `state => ({ cards, status })` | **Yes**, or see below | Creates a new object |
+| `createSelector([selectCards], cards => cards)` | Makes no sense | Derives nothing; Redux Toolkit warns in dev |
 
 Rule of thumb: if the selector returns a **number, string or boolean**, or a piece that **already exists** in the state, you do not need it. If it returns an array or object **created on the spot**, you do.
 
@@ -254,8 +254,8 @@ Returning an object built on the spot falls into the same problem:
 
 ```tsx
 // ❌ New object on every action
-const { items, status } = useAppSelector(state => ({
-  items: selectItems(state),
+const { cards, status } = useAppSelector(state => ({
+  cards: selectCards(state),
   status: selectStatus(state)
 }))
 ```
@@ -264,14 +264,14 @@ Two simple ways out:
 
 ```tsx
 // ✅ One useAppSelector per field (the simplest)
-const items = useAppSelector(selectItems)
+const cards = useAppSelector(selectCards)
 const status = useAppSelector(selectStatus)
 
 // ✅ Or compare field by field with shallowEqual
 import { shallowEqual } from 'react-redux'
 
-const { items, status } = useAppSelector(
-  state => ({ items: selectItems(state), status: selectStatus(state) }),
+const { cards, status } = useAppSelector(
+  state => ({ cards: selectCards(state), status: selectStatus(state) }),
   shallowEqual
 )
 ```

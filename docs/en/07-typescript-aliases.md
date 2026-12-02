@@ -70,7 +70,7 @@ module.exports = {
 In the host code:
 
 ```ts
-import { NewsTab } from '@/remotes/NewsTab'
+import { CardsTab } from '@/remotes/CardsTab'
 import { HomeScreen } from '@/screens/HomeScreen'
 ```
 
@@ -80,7 +80,7 @@ The `@` alias only catches imports that start with `@/`. Scoped packages, like `
 
 It is the same configuration as the host, pointing to the mini app's own folder.
 
-`packages/mini-app-news/tsconfig.json`:
+`packages/mini-app-cards/tsconfig.json`:
 
 ```json
 {
@@ -92,7 +92,7 @@ It is the same configuration as the host, pointing to the mini app's own folder.
 }
 ```
 
-`packages/mini-app-news/rspack.config.mjs` (only the `resolve` part):
+`packages/mini-app-cards/rspack.config.mjs` (only the `resolve` part):
 
 ```js
 resolve: {
@@ -103,7 +103,7 @@ resolve: {
 }
 ```
 
-`packages/mini-app-news/jest.config.js`:
+`packages/mini-app-cards/jest.config.js`:
 
 ```js
 module.exports = {
@@ -117,7 +117,7 @@ module.exports = {
 In the mini app code:
 
 ```ts
-import { loadFeed, selectItems } from '@/ducks/news'
+import { loadCards, selectCards } from '@/ducks/cards'
 ```
 
 In a separate repository ([chapter 6](06-separate-repos.md)), the configuration is the same.
@@ -191,6 +191,6 @@ And in Jest: `'^@/(.*)$': '<rootDir>/$1'`.
 ## Rules
 
 - The same `@/` in the host and in each mini app is safe: each build reads only its own configuration.
-- Never create an alias to **another** package's folder (e.g. `@news/*` → `../mini-app-news/src/*`). That breaks the import rule from [chapter 1](01-architecture.md): a mini app does not import from the host or from another mini app.
+- Never create an alias to **another** package's folder (e.g. `@investments/*` → `../mini-app-investments/src/*`). That breaks the import rule from [chapter 1](01-architecture.md): a mini app does not import from the host or from another mini app.
 - In the SDK, relative imports only (unless it is compiled with `tsc-alias` before publishing).
 - A new alias goes into all three places: `tsconfig.json`, `rspack.config.mjs` and `jest.config.js`.

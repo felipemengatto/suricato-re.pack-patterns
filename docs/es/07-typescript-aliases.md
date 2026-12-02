@@ -70,7 +70,7 @@ module.exports = {
 En el código del host:
 
 ```ts
-import { NewsTab } from '@/remotes/NewsTab'
+import { CardsTab } from '@/remotes/CardsTab'
 import { HomeScreen } from '@/screens/HomeScreen'
 ```
 
@@ -80,7 +80,7 @@ El alias `@` solo atrapa imports que empiezan con `@/`. Los paquetes con scope, 
 
 Es la misma configuración del host, apuntando a la carpeta de la propia mini app.
 
-`packages/mini-app-news/tsconfig.json`:
+`packages/mini-app-cards/tsconfig.json`:
 
 ```json
 {
@@ -92,7 +92,7 @@ Es la misma configuración del host, apuntando a la carpeta de la propia mini ap
 }
 ```
 
-`packages/mini-app-news/rspack.config.mjs` (solo la parte de `resolve`):
+`packages/mini-app-cards/rspack.config.mjs` (solo la parte de `resolve`):
 
 ```js
 resolve: {
@@ -103,7 +103,7 @@ resolve: {
 }
 ```
 
-`packages/mini-app-news/jest.config.js`:
+`packages/mini-app-cards/jest.config.js`:
 
 ```js
 module.exports = {
@@ -117,7 +117,7 @@ module.exports = {
 En el código de la mini app:
 
 ```ts
-import { loadFeed, selectItems } from '@/ducks/news'
+import { loadCards, selectCards } from '@/ducks/cards'
 ```
 
 En un repositorio separado ([capítulo 6](06-repos-separados.md)), la configuración es la misma.
@@ -191,6 +191,6 @@ Y en Jest: `'^@/(.*)$': '<rootDir>/$1'`.
 ## Reglas
 
 - El mismo `@/` en el host y en cada mini app es seguro: cada build lee solo su propia configuración.
-- Nunca crees un alias hacia la carpeta de **otro** paquete (ej.: `@news/*` → `../mini-app-news/src/*`). Eso rompe la regla de importación del [capítulo 1](01-arquitectura.md): una mini app no importa del host ni de otra mini app.
+- Nunca crees un alias hacia la carpeta de **otro** paquete (ej.: `@investments/*` → `../mini-app-investments/src/*`). Eso rompe la regla de importación del [capítulo 1](01-arquitectura.md): una mini app no importa del host ni de otra mini app.
 - En el SDK, solo imports relativos (salvo que se compile con `tsc-alias` antes de publicar).
 - Un alias nuevo va en los tres lugares: `tsconfig.json`, `rspack.config.mjs` y `jest.config.js`.

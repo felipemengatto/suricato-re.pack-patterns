@@ -11,11 +11,12 @@
 ```
 monorepo/
   packages/
-    host/            # app nativo (android/, ios/), rspack.config.mjs
-    sdk/             # store, ducks globais, tipos, tema, componentes
+    host/                 # app nativo (android/, ios/), rspack.config.mjs
+    sdk/                  # store, ducks globais, tipos, tema, componentes
       shared-deps.json
-    mini-app-news/   # container MF "news"
-    mini-app-profile/# container MF "profile"
+    mini-app-cards/       # container MF "cards"
+    mini-app-investments/ # container MF "investments"
+    mini-app-insurance/   # container MF "insurance"
 ```
 
 Prefere cada mini app no próprio repositório git? Dá, e o [capítulo 6](06-repos-separados.md) mostra o que muda.
@@ -37,7 +38,7 @@ mini-app ──► sdk ◄── host
 | Escopo do estado | Onde fica o código | Exemplo |
 |---|---|---|
 | App inteiro (todos leem) | `sdk/src/ducks/<feature>` | sessão, preferências, idioma |
-| Só de um mini app | `mini-app-x/src/ducks/<feature>` | feed de notícias, carrinho |
+| Só de um mini app | `mini-app-x/src/ducks/<feature>` | lista de cartões, carteira de investimentos |
 | Só do host | `host/src/ducks/<feature>` | onboarding, estado do shell |
 
 > O **código** dos ducks globais mora no SDK, mas a **instância** da store é criada uma vez no host. Como o SDK é singleton, todos os mini apps recebem essa mesma instância.
@@ -54,34 +55,34 @@ No `rspack.config.mjs` do mini app, o `exposes` diz o que o host pode importar (
 exposes: { './App': './src/App' }
 ```
 
-O `name` do container, no config do mini app, precisa ser um identificador JavaScript válido: `news` funciona, `mini-app-news` dá erro.
+O `name` do container, no config do mini app, precisa ser um identificador JavaScript válido: `cards` funciona, `mini-app-cards` dá erro.
 
-`mini-app-news/src/App.tsx`: a porta de entrada do mini app.
+`mini-app-cards/src/App.tsx`: a porta de entrada do mini app.
 
 ```tsx
-import { NewsScreen } from './screens/NewsScreen'
+import { CardsScreen } from './screens/CardsScreen'
 
-const App = () => <NewsScreen />
+const App = () => <CardsScreen />
 
 export default App
 ```
 
 ### O host carrega com `import()`
 
-`host/src/remotes/NewsTab.tsx`:
+`host/src/remotes/CardsTab.tsx`:
 
 ```tsx
 import { lazy, Suspense } from 'react'
 import { ActivityIndicator, Text } from 'react-native'
 import { ErrorBoundary } from 'react-error-boundary'
 
-const NewsApp = lazy(() => import('news/App'))
+const CardsApp = lazy(() => import('cards/App'))
 
-export const NewsTab = () => {
+export const CardsTab = () => {
   return (
-    <ErrorBoundary fallback={<Text>Notícias indisponíveis agora.</Text>}>
+    <ErrorBoundary fallback={<Text>Cartões indisponíveis agora.</Text>}>
       <Suspense fallback={<ActivityIndicator />}>
-        <NewsApp />
+        <CardsApp />
       </Suspense>
     </ErrorBoundary>
   )
@@ -91,7 +92,7 @@ export const NewsTab = () => {
 `host/src/remotes/remotes.d.ts`:
 
 ```ts
-declare module 'news/App' {
+declare module 'cards/App' {
   import type { ComponentType } from 'react'
 
   const App: ComponentType
@@ -101,11 +102,11 @@ declare module 'news/App' {
 
 Cada peça tem um papel:
 
-- **`import('news/App')`**: um import dinâmico comum. O Module Federation intercepta, baixa o mini app e devolve o módulo exposto. O nome é `<remote>/<chave do exposes sem o ./>`, e a URL de onde ele baixa vem do `getRemotes` (veja [Como o host chega na pasta certa](#como-o-host-chega-na-pasta-certa)).
+- **`import('cards/App')`**: um import dinâmico comum. O Module Federation intercepta, baixa o mini app e devolve o módulo exposto. O nome é `<remote>/<chave do exposes sem o ./>`, e a URL de onde ele baixa vem do `getRemotes` (veja [Como o host chega na pasta certa](#como-o-host-chega-na-pasta-certa)).
 - **`lazy`**: só faz o import quando a aba renderiza pela primeira vez. Quem nunca abre a aba nunca baixa o mini app.
 - **`Suspense`**: mostra o spinner enquanto o download acontece.
 - **`ErrorBoundary`** (do pacote `react-error-boundary`): se não houver internet ou o CDN falhar, mostra a mensagem, e o resto do app continua funcionando.
-- **`remotes.d.ts`**: o TypeScript não conhece `news/App`, porque esse módulo só existe em runtime. A declaração diz o que ele exporta.
+- **`remotes.d.ts`**: o TypeScript não conhece `cards/App`, porque esse módulo só existe em runtime. A declaração diz o que ele exporta.
 
 ### Entra na navegação como qualquer tela
 
@@ -115,8 +116,9 @@ Cada peça tem um papel:
 import { NavigationContainer } from '@react-navigation/native'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 
-import { NewsTab } from '../remotes/NewsTab'
-import { ProfileTab } from '../remotes/ProfileTab'
+import { CardsTab } from '../remotes/CardsTab'
+import { InsuranceTab } from '../remotes/InsuranceTab'
+import { InvestmentsTab } from '../remotes/InvestmentsTab'
 import { HomeScreen } from '../screens/HomeScreen'
 
 const Tab = createBottomTabNavigator()
@@ -126,15 +128,16 @@ export const RootNavigator = () => {
     <NavigationContainer>
       <Tab.Navigator>
         <Tab.Screen component={HomeScreen} name="Home" />
-        <Tab.Screen component={NewsTab} name="News" />
-        <Tab.Screen component={ProfileTab} name="Profile" />
+        <Tab.Screen component={CardsTab} name="Cards" />
+        <Tab.Screen component={InvestmentsTab} name="Investments" />
+        <Tab.Screen component={InsuranceTab} name="Insurance" />
       </Tab.Navigator>
     </NavigationContainer>
   )
 }
 ```
 
-Para o React Navigation, `NewsTab` é só mais um componente. O `ProfileTab` segue o mesmo modelo do `NewsTab`.
+Para o React Navigation, `CardsTab` é só mais um componente. O `InvestmentsTab` e o `InsuranceTab` seguem o mesmo modelo do `CardsTab`.
 
 Se o mini app tiver várias telas, o `App` dele pode renderizar um navigator próprio, aninhado na aba. Isso funciona porque `@react-navigation/native` é singleton. Se ele usar outro pacote de navegação (ex.: `@react-navigation/native-stack`), coloque esse pacote também na lista de singletons.
 
@@ -152,15 +155,15 @@ O mini app **não** vai para a loja nem para dentro do APK. O build do Re.Pack g
 https://cdn.example.com/
   live/
     1/
-      news/
+      cards/
         android/   # mf-manifest.json, *.bundle
         ios/
-      profile/
+      investments/
         android/
         ios/
     2/
-      news/
-      profile/
+      cards/
+      investments/
 ```
 
 ### Por que essa estrutura
@@ -169,7 +172,7 @@ https://cdn.example.com/
 |---|---|---|
 | `live/` | O canal: o que os usuários reais baixam. | Permite ter outros canais ao lado (ex.: `staging/`) para testar um mini app sem tocar produção. Promover é copiar de um canal para o outro. |
 | `<runtimeVersion>/` | O contrato entre APK e bundles. | Cada APK só pede a pasta da versão com que foi compilado. Publicar a versão 2 nunca sobrescreve o que os APKs da versão 1 leem. |
-| `<mini-app>/` | Um container MF. | Cada mini app tem deploy independente: publicar `news` não toca `profile`. |
+| `<mini-app>/` | Um container MF. | Cada mini app tem deploy independente: publicar `cards` não toca `investments`. |
 
 ### Como o host chega na pasta certa
 
@@ -182,7 +185,7 @@ import sdkPackage from '@my-org/sdk/package.json' with { type: 'json' }
 
 const CDN_URL = 'https://cdn.example.com'
 const CHANNEL = 'live'
-const MINI_APPS = ['news', 'profile']
+const MINI_APPS = ['cards', 'investments', 'insurance']
 
 export const getRemotes = ({ platform }) => {
   return Object.fromEntries(
@@ -195,7 +198,7 @@ export const getRemotes = ({ platform }) => {
 }
 ```
 
-No CI do mini app, o destino do upload usa o mesmo número: `live/2/news/android/`.
+No CI do mini app, o destino do upload usa o mesmo número: `live/2/cards/android/`.
 
 ### Quando subir o número
 
@@ -232,10 +235,11 @@ Isso cobre o `react-native start` e o `react-native bundle`. Nos builds de relea
 | Pacote | Porta |
 |---|---|
 | `host` | 8081 (a padrão) |
-| `mini-app-news` | 9000 |
-| `mini-app-profile` | 9001 |
+| `mini-app-cards` | 9000 |
+| `mini-app-investments` | 9001 |
+| `mini-app-insurance` | 9002 |
 
-`mini-app-news/package.json`:
+`mini-app-cards/package.json`:
 
 ```json
 {
@@ -256,7 +260,7 @@ import sdkPackage from '@my-org/sdk/package.json' with { type: 'json' }
 
 const CDN_URL = 'https://cdn.example.com'
 const CHANNEL = 'live'
-const DEV_PORTS = { news: 9000, profile: 9001 }
+const DEV_PORTS = { cards: 9000, investments: 9001, insurance: 9002 }
 const LOCAL_REMOTES = (process.env.LOCAL_REMOTES ?? '').split(',')
 
 export const getRemotes = ({ platform }) => {
@@ -278,10 +282,10 @@ Assim você só precisa rodar o dev server do mini app em que está mexendo.
 
 ```bash
 # terminal 1: dev server do mini app
-pnpm --filter mini-app-news start
+pnpm --filter mini-app-cards start
 
-# terminal 2: dev server do host, buscando o news no localhost
-LOCAL_REMOTES=news pnpm --filter host start
+# terminal 2: dev server do host, buscando o cards no localhost
+LOCAL_REMOTES=cards pnpm --filter host start
 
 # só no emulador Android: libera a porta do mini app
 adb reverse tcp:9000 tcp:9000

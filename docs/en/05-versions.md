@@ -35,7 +35,7 @@ With only the `runtimeVersion`, a mistake goes unnoticed. With only the `require
 
 The SDK is in the singleton list, and the host loads first (`eager`). So the SDK code the mini app uses is the one **inside the installed APK**, not the one that was in the monorepo when the mini app was built.
 
-Example: you add `selectUserPlan` to the SDK and use it in the `news` mini app. For the old APK, `selectUserPlan` does not exist, because its SDK is the old one. That is why changing the SDK API requires a new `runtimeVersion`.
+Example: you add `selectCustomerTier` to the SDK and use it in the `cards` mini app. For the old APK, `selectCustomerTier` does not exist, because its SDK is the old one. That is why changing the SDK API requires a new `runtimeVersion`.
 
 ## `requiredVersion` in detail
 
@@ -121,19 +121,19 @@ The number lives in one place only, the SDK `package.json`:
 
 ```bash
 RUNTIME_VERSION=$(node -p "require('./packages/sdk/package.json').runtimeVersion")
-aws s3 sync <build folder>/android "s3://my-bucket/live/$RUNTIME_VERSION/news/android/"
+aws s3 sync <build folder>/android "s3://my-bucket/live/$RUNTIME_VERSION/cards/android/"
 ```
 
 ## A story from start to finish
 
 1. **January.** APK 1.0 in the store, with `runtimeVersion` 1 and `react-redux` 9.1.2. The mini apps are in `live/1/`.
-2. **February.** Bug fix in `news`. The build goes to `live/1/news/`. Every 1.0 APK downloads the fix. The `requiredVersion` (9.1.2) matches the host (9.1.2): no warning.
+2. **February.** Bug fix in `cards`. The build goes to `live/1/cards/`. Every 1.0 APK downloads the fix. The `requiredVersion` (9.1.2) matches the host (9.1.2): no warning.
 3. **March.** The team upgrades `react-redux` to 9.2.0 to use a new hook. It is a lib in the list, so the `runtimeVersion` goes to 2. They:
    1. build the mini apps and upload them to `live/2/`;
    2. create the `runtime-2` git tag;
    3. only then release APK 2.0 in the store.
 4. **After that.** Whoever still has APK 1.0 keeps reading `live/1/`, without the new hook, and nothing breaks. Whoever updates to 2.0 starts reading `live/2/`.
-5. **Bug in `news` for APK 1.0 users.** The fix comes from a branch created from the `runtime-1` tag (code with `react-redux` 9.1.2) and goes to `live/1/news/`.
+5. **Bug in `cards` for APK 1.0 users.** The fix comes from a branch created from the `runtime-1` tag (code with `react-redux` 9.1.2) and goes to `live/1/cards/`.
 
 What if in step 3 someone **forgot** to bump the number? The mini app with 9.2.0 would go to `live/1/`. APK 1.0 would download it, Module Federation would show a warning like `Unsatisfied version 9.1.2 ... required 9.2.0`, and the screen would break when calling the new hook. The console warning is the clue to find the error fast.
 
@@ -156,7 +156,7 @@ catalog:
   '@reduxjs/toolkit': 2.8.2
 ```
 
-`packages/mini-app-news/package.json` (and the host and SDK ones):
+`packages/mini-app-cards/package.json` (and the host and SDK ones):
 
 ```json
 {

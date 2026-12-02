@@ -11,7 +11,7 @@
 7. API only in a thunk, inside the owner's duck.
 8. A derived selector uses `createSelector`.
 9. If the SDK API, native code or the root store shape changed → bump the `runtimeVersion`.
-10. Load mini apps with `lazy(() => import('news/App'))` + `Suspense` + `ErrorBoundary` in the host, so a network failure does not take the app down.
+10. Load mini apps with `lazy(() => import('cards/App'))` + `Suspense` + `ErrorBoundary` in the host, so a network failure does not take the app down.
 
 ## Checklist before merge
 

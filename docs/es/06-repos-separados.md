@@ -24,12 +24,12 @@ super-app/                 # repo del contrato: host + SDK
     host/                  # usa el SDK vía workspace:*
     sdk/                   # publicado como @my-org/sdk
 
-mini-app-news/             # repo del equipo de noticias
+mini-app-cards/            # repo del equipo de tarjetas
   src/
   rspack.config.mjs
   package.json             # depende de @my-org/sdk 2.3.1
 
-mini-app-profile/          # repo del equipo de perfil
+mini-app-investments/      # repo del equipo de inversiones
   ...
 ```
 
@@ -128,11 +128,11 @@ if (major !== sdkPackage.runtimeVersion) {
 
 ## La mini app en su propio repo
 
-`mini-app-news/package.json`:
+`mini-app-cards/package.json`:
 
 ```json
 {
-  "name": "mini-app-news",
+  "name": "mini-app-cards",
   "dependencies": {
     "@my-org/sdk": "2.3.1",
     "@react-navigation/native": "7.1.14",
@@ -149,13 +149,13 @@ if (major !== sdkPackage.runtimeVersion) {
 - El SDK con **versión exacta**, sin `^`. La mini app elige para qué SDK (y, por lo tanto, para qué `runtimeVersion`) está hecha.
 - Las libs de la lista con **las mismas versiones** que las `peerDependencies` del SDK.
 
-`mini-app-news/.npmrc` (solo registry y autenticación):
+`mini-app-cards/.npmrc` (solo registry y autenticación):
 
 ```
 @my-org:registry=https://npm.pkg.github.com/
 ```
 
-`mini-app-news/pnpm-workspace.yaml` (la configuración de pnpm):
+`mini-app-cards/pnpm-workspace.yaml` (la configuración de pnpm):
 
 ```yaml
 strictPeerDependencies: true
@@ -163,14 +163,14 @@ strictPeerDependencies: true
 
 En las versiones actuales de pnpm, el `.npmrc` solo se lee para registry, autenticación y proxy; el resto de la configuración va en `pnpm-workspace.yaml`. Con `strictPeerDependencies`, `pnpm install` **falla** si alguien instala una versión distinta de la que pide el SDK. El error aparece en la computadora del desarrollador, y no en el celular del usuario.
 
-`mini-app-news/rspack.config.mjs` (la parte de Module Federation):
+`mini-app-cards/rspack.config.mjs` (la parte de Module Federation):
 
 ```js
 import { getSharedDependencies } from '@my-org/sdk/rspack'
 
 new Repack.plugins.ModuleFederationPluginV2({
   exposes: { './App': './src/App' },
-  name: 'news',
+  name: 'cards',
   shared: getSharedDependencies({ eager: false })
 })
 ```
@@ -183,10 +183,10 @@ El `runtimeVersion` viene del SDK instalado, así que la mini app siempre sube a
 pnpm install --frozen-lockfile
 RUNTIME_VERSION=$(node -p "require('@my-org/sdk/package.json').runtimeVersion")
 pnpm build:android
-aws s3 sync <carpeta del build>/android "s3://my-bucket/live/$RUNTIME_VERSION/news/android/"
+aws s3 sync <carpeta del build>/android "s3://my-bucket/live/$RUNTIME_VERSION/cards/android/"
 ```
 
-Un bonus de los repos separados: cada repo solo necesita permiso de escritura en **su propia carpeta** del CDN (`live/*/news/`). El equipo de noticias no puede sobrescribir la mini app de perfil ni por error.
+Un bonus de los repos separados: cada repo solo necesita permiso de escritura en **su propia carpeta** del CDN (`live/*/cards/`). El equipo de tarjetas no puede sobrescribir la mini app de inversiones ni por error.
 
 ## Actualizando el SDK en las mini apps
 
@@ -207,7 +207,7 @@ Para no depender de que alguien se acuerde, activa Renovate o Dependabot en los 
 - El equipo del host publica en el CI el **APK de debug** del host. Así nadie necesita compilar lo nativo.
 - El desarrollador de la mini app clona el repo del host solo para levantar su **dev server JS**, con la variable `LOCAL_REMOTES` diciendo qué mini apps buscar en `localhost`. Las demás siguen viniendo del CDN.
 
-El `getRemotes` que hace esto es el de [Ejecutar en dev](01-arquitectura.md#ejecutar-en-dev), en el capítulo 1. Con `LOCAL_REMOTES=news pnpm start` en el host, la app carga `news` del dev server del repo de noticias (puerto 9000), y `profile` de la carpeta publicada en el CDN.
+El `getRemotes` que hace esto es el de [Ejecutar en dev](01-arquitectura.md#ejecutar-en-dev), en el capítulo 1. Con `LOCAL_REMOTES=cards pnpm start` en el host, la app carga `cards` del dev server del repo de tarjetas (puerto 9000), y `investments` de la carpeta publicada en el CDN.
 
 **Probando un SDK que todavía no salió.** Publica una versión de prueba (`3.0.0-beta.1`, con el tag `next`) e instálala en la mini app. Es más predecible que `pnpm link`, que suele duplicar `react` en `node_modules`.
 

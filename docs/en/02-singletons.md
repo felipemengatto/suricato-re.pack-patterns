@@ -65,7 +65,7 @@ Mini app:
 ```js
 new Repack.plugins.ModuleFederationPluginV2({
   exposes: { './App': './src/App' },
-  name: 'news',
+  name: 'cards',
   shared: getSharedDependencies({ eager: false })
 })
 ```

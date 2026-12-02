@@ -47,7 +47,7 @@ Module Federation was born on the web, in webpack 5. The idea: **one build loads
 | **`singleton`** | The rule that only **one** copy of that lib can run. Required for React, Redux and the SDK. |
 | **`eager`** | The lib is already in the initial bundle. Only the host uses it (`true`); mini apps use the host's. |
 | **Shared scope** | The "stock" of shared libs the host registers and the mini apps look up. |
-| **`import('news/App')`** | How the host opens a module from a mini app: a regular dynamic import, which Module Federation intercepts to download the mini app. |
+| **`import('cards/App')`** | How the host opens a module from a mini app: a regular dynamic import, which Module Federation intercepts to download the mini app. |
 | **`requiredVersion`** | The version of a lib the mini app expects to find in the host ([chapter 5](05-versions.md)). |
 | **`runtimeVersion`** | A project number that says which mini apps match which APK ([chapter 5](05-versions.md)). It is not from Module Federation; it is a convention of this guide. |
 
@@ -66,13 +66,13 @@ APK (host)                                  CDN
 2. runs the host bundle:
    React, Redux, SDK, navigation (eager)
 3. creates the store and the <Provider>
-4. the user taps the "News" tab
-5. import('news/App') ───────────────────►  live/2/news/android/mf-manifest.json
-                      ◄───────────────────  news mini app bundle
+4. the user taps the "Cards" tab
+5. import('cards/App') ──────────────────►  live/2/cards/android/mf-manifest.json
+                       ◄──────────────────  cards mini app bundle
 6. the mini app asks for react, react-redux, SDK
    → gets the host's copies (singleton)
-7. the news slice is injected into the store
-8. the news screen renders inside the host
+7. the cards slice is injected into the store
+8. the cards screen renders inside the host
    and reads the same store
 ```
 
