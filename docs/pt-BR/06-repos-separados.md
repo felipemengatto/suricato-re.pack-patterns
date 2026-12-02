@@ -149,14 +149,19 @@ E o host? Ele usa o SDK via `workspace:*`, então todo APK sai de um commit em q
 - O SDK com **versão exata**, sem `^`. O mini app escolhe para qual SDK (e, portanto, para qual `runtimeVersion`) ele é feito.
 - As libs da lista com **as mesmas versões** das `peerDependencies` do SDK.
 
-`mini-app-news/.npmrc`:
+`mini-app-news/.npmrc` (só registry e autenticação):
 
 ```
-@my-org:registry=https://npm.pkg.github.com
-strict-peer-dependencies=true
+@my-org:registry=https://npm.pkg.github.com/
 ```
 
-Com `strict-peer-dependencies`, o `pnpm install` **falha** se alguém instalar uma versão diferente da que o SDK pede. O erro aparece no computador do dev, e não no celular do usuário.
+`mini-app-news/pnpm-workspace.yaml` (as configurações do pnpm):
+
+```yaml
+strictPeerDependencies: true
+```
+
+Nas versões atuais do pnpm, o `.npmrc` só é lido para registry, autenticação e proxy; as outras configurações ficam no `pnpm-workspace.yaml`. Com `strictPeerDependencies`, o `pnpm install` **falha** se alguém instalar uma versão diferente da que o SDK pede. O erro aparece no computador do dev, e não no celular do usuário.
 
 `mini-app-news/rspack.config.mjs` (o trecho do Module Federation):
 
@@ -202,30 +207,7 @@ E as correções para quem ainda tem o APK 2? Cada repo de mini app mantém um b
 - O time do host publica no CI o **APK de debug** do host. Assim ninguém precisa compilar o nativo.
 - O dev do mini app clona o repo do host só para subir o **dev server JS** dele, com a variável `LOCAL_REMOTES` dizendo quais mini apps buscar no `localhost`. Os outros continuam vindo do CDN.
 
-`super-app/packages/host/rspack/getRemotes.mjs`:
-
-```js
-import sdkPackage from '@my-org/sdk/package.json' with { type: 'json' }
-
-const CDN_URL = 'https://cdn.example.com'
-const CHANNEL = 'live'
-const DEV_PORTS = { news: 9000, profile: 9001 }
-const LOCAL_REMOTES = (process.env.LOCAL_REMOTES ?? '').split(',')
-
-export const getRemotes = ({ platform }) => {
-  return Object.fromEntries(
-    Object.keys(DEV_PORTS).map(name => {
-      const base = LOCAL_REMOTES.includes(name)
-        ? `http://localhost:${DEV_PORTS[name]}`
-        : `${CDN_URL}/${CHANNEL}/${sdkPackage.runtimeVersion}/${name}`
-
-      return [name, `${name}@${base}/${platform}/mf-manifest.json`]
-    })
-  )
-}
-```
-
-Com `LOCAL_REMOTES=news pnpm start` no host, o app carrega o `news` do dev server do repo de notícias (porta 9000), e o `profile` da pasta publicada no CDN.
+O `getRemotes` que faz isso é o de [Rodando em dev](01-arquitetura.md#rodando-em-dev), no capítulo 1. Com `LOCAL_REMOTES=news pnpm start` no host, o app carrega o `news` do dev server do repo de notícias (porta 9000), e o `profile` da pasta publicada no CDN.
 
 **Testando um SDK que ainda não saiu.** Publique uma versão de teste (`3.0.0-beta.1`, com a tag `next`) e instale no mini app. É mais previsível que `pnpm link`, que costuma duplicar o `react` no `node_modules`.
 
@@ -236,7 +218,7 @@ Com `LOCAL_REMOTES=news pnpm start` no host, o app carrega o `news` do dev serve
 | Como o mini app recebe o SDK | `workspace:*` | Pacote npm com versão exata |
 | Fonte das versões das libs | `catalog` do pnpm | `peerDependencies` do SDK |
 | De onde vem o `requiredVersion` | `node_modules` + `shared-deps.json` | `peerDependencies` do SDK publicado |
-| O que barra versão errada | Script de CI do catálogo | `strict-peer-dependencies` no install |
+| O que barra versão errada | Script de CI do catálogo | `strictPeerDependencies` no install |
 | Mudar SDK e mini app | Um PR | Publicar o SDK, depois um PR por mini app |
 | `runtimeVersion` | Campo no `package.json` do SDK | O mesmo campo, igual ao major do SDK |
 | Permissão no CDN | Um CI sobe tudo | Cada repo sobe só a própria pasta |

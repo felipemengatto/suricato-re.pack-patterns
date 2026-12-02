@@ -1,4 +1,4 @@
-# 7. Reglas y checklist
+# 8. Reglas y checklist
 
 ## Reglas
 
@@ -11,7 +11,7 @@
 7. La API solo en un thunk, dentro del duck del dueño.
 8. Un selector derivado usa `createSelector`.
 9. Si cambió la API del SDK, lo nativo o la forma de la store raíz → sube el `runtimeVersion`.
-10. Carga las mini apps con `loadRemote` + `ErrorBoundary` en el host, para que una falla de red no tumbe la app.
+10. Carga las mini apps con `lazy(() => import('news/App'))` + `Suspense` + `ErrorBoundary` en el host, para que una falla de red no tumbe la app.
 
 ## Checklist antes del merge
 
@@ -24,6 +24,8 @@
 - [ ] ¿Algún selector crea un array/objeto nuevo sin `createSelector`?
 - [ ] ¿Algún componente lee `state.<slice>` directo, en vez de usar el selector del duck?
 - [ ] ¿El dato global lo carga el host y las mini apps solo lo leen?
+- [ ] ¿Algún archivo del SDK usa `@/` en vez de un import relativo?
+- [ ] ¿Algún alias apunta a la carpeta de otro paquete?
 - [ ] (Repos separados) ¿La mini app usa la versión exacta del SDK y de sus `peerDependencies`?
 
 ## Errores comunes y causa
@@ -35,3 +37,4 @@
 | El estado de la mini app desaparece al reabrir | slice inyectado con el mismo nombre por otra mini app |
 | Funciona en dev, se rompe en producción | `requiredVersion` no definido (nadie avisa que la versión cambió) |
 | La app instalada se rompe tras el deploy de una mini app | la API del SDK cambió sin subir `runtimeVersion` |
+| La pestaña de la mini app cae en el `ErrorBoundary` solo en el emulador Android, en dev | Faltó `adb reverse tcp:<puerto> tcp:<puerto>` para el puerto de la mini app |

@@ -12,13 +12,17 @@ Putting the three together without breaking anything is what this guide shows, w
 
 ## Chapters
 
+Never used Re.Pack or built a super app? Start with chapter 0.
+
+0. [Concepts: before you start](00-concepts.md)
 1. [Architecture: host, mini apps and SDK](01-architecture.md)
 2. [Shared dependencies and singletons](02-singletons.md)
 3. [One store: Redux Toolkit + duck pattern](03-store-rtk-duck.md)
 4. [Thunks and API calls](04-thunks-api.md)
 5. [Versions: runtimeVersion and requiredVersion](05-versions.md)
 6. [Mini apps in separate repositories](06-separate-repos.md)
-7. [Rules and checklist](07-rules-checklist.md)
+7. [TypeScript with aliases (`@/`)](07-typescript-aliases.md)
+8. [Rules and checklist](08-rules-checklist.md)
 
 ## Summary in 5 lines
 

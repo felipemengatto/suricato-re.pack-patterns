@@ -12,13 +12,17 @@ Juntar os três sem quebrar nada é o que este guia mostra, com código.
 
 ## Capítulos
 
+Nunca usou Re.Pack nem montou um super app? Comece pelo capítulo 0.
+
+0. [Conceitos: antes de começar](00-conceitos.md)
 1. [Arquitetura: host, mini apps e SDK](01-arquitetura.md)
 2. [Dependências compartilhadas e singletons](02-singletons.md)
 3. [Uma store: Redux Toolkit + duck pattern](03-store-rtk-duck.md)
 4. [Thunks e chamadas de API](04-thunks-api.md)
 5. [Versões: runtimeVersion e requiredVersion](05-versoes.md)
 6. [Mini apps em repositórios separados](06-repos-separados.md)
-7. [Regras e checklist](07-regras-checklist.md)
+7. [TypeScript com aliases (`@/`)](07-typescript-aliases.md)
+8. [Regras e checklist](08-regras-checklist.md)
 
 ## Resumo em 5 linhas
 

@@ -74,6 +74,8 @@ O Module Federation **não impede** o mini app de rodar com a versão errada. El
 
 Se você não define, o bundler tenta ler a versão no `package.json` do próprio mini app. Em monorepo isso falha com frequência: a lib chega pelo SDK e não está listada ali. Aí ele não tem com o que comparar, e a versão divergente passa calada até quebrar no celular do usuário.
 
+O Re.Pack tem um detalhe a mais: nas entradas de `react` e `react-native` que o `ModuleFederationPluginV2` cria sozinho, o `requiredVersion` é `'*'`, e a própria doc dele recomenda fixar a versão que o host traz. Quando você define o `shared`, essas entradas padrão são substituídas. Por isso `react` e `react-native` precisam estar na sua lista.
+
 O `getSharedDependencies` ([capítulo 2](02-singletons.md)) resolve isso lendo a versão **instalada** de cada lib e usando como `requiredVersion`. Ela é exata (`9.1.2`, não `^9.1.2`) de propósito: qualquer diferença gera aviso, até de patch. Dentro de um mesmo `runtimeVersion`, host e mini apps deveriam ter exatamente as mesmas versões, então qualquer aviso é sinal de que algo saiu do lugar.
 
 ### Quer que falhe alto em vez de avisar?

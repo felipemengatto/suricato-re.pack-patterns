@@ -14,13 +14,15 @@ The official docs of Re.Pack, Module Federation and Redux explain each tool on i
 
 ## Chapters (same in every language)
 
+0. Concepts: before you start
 1. Architecture: host, mini apps and SDK
 2. Shared dependencies and singletons
 3. One store: Redux Toolkit + duck pattern
 4. Thunks and API calls
 5. Versions: runtimeVersion and requiredVersion
 6. Mini apps in separate repositories
-7. Rules and checklist
+7. TypeScript with aliases (`@/`)
+8. Rules and checklist
 
 ## License
 

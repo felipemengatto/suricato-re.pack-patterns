@@ -278,4 +278,4 @@ const { items, status } = useAppSelector(
 
 ### How to spot the problem
 
-In dev, `react-redux` runs the selector twice with the same state. If the results differ, it warns in the console that the selector returned a different result for the same parameters. That warning almost always means: "a `createSelector` is missing here".
+In dev, the first time a selector is called, `react-redux` runs it one extra time with the same state. If the results differ, it warns in the console that the selector returned a different result for the same parameters. That warning almost always means: "a `createSelector` is missing here".

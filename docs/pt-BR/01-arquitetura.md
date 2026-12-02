@@ -42,6 +42,102 @@ mini-app ──► sdk ◄── host
 
 > O **código** dos ducks globais mora no SDK, mas a **instância** da store é criada uma vez no host. Como o SDK é singleton, todos os mini apps recebem essa mesma instância.
 
+## O host carrega o mini app
+
+É aqui que as peças se encontram: o mini app expõe uma tela, e o host carrega essa tela como se fosse um componente qualquer.
+
+### O mini app expõe uma tela
+
+No `rspack.config.mjs` do mini app, o `exposes` diz o que o host pode importar (o config completo está no [capítulo 2](02-singletons.md)):
+
+```js
+exposes: { './App': './src/App' }
+```
+
+O `name` do container, no config do mini app, precisa ser um identificador JavaScript válido: `news` funciona, `mini-app-news` dá erro.
+
+`mini-app-news/src/App.tsx`: a porta de entrada do mini app.
+
+```tsx
+import { NewsScreen } from './screens/NewsScreen'
+
+const App = () => <NewsScreen />
+
+export default App
+```
+
+### O host carrega com `import()`
+
+`host/src/remotes/NewsTab.tsx`:
+
+```tsx
+import { lazy, Suspense } from 'react'
+import { ActivityIndicator, Text } from 'react-native'
+import { ErrorBoundary } from 'react-error-boundary'
+
+const NewsApp = lazy(() => import('news/App'))
+
+export const NewsTab = () => {
+  return (
+    <ErrorBoundary fallback={<Text>Notícias indisponíveis agora.</Text>}>
+      <Suspense fallback={<ActivityIndicator />}>
+        <NewsApp />
+      </Suspense>
+    </ErrorBoundary>
+  )
+}
+```
+
+`host/src/remotes/remotes.d.ts`:
+
+```ts
+declare module 'news/App' {
+  import type { ComponentType } from 'react'
+
+  const App: ComponentType
+  export default App
+}
+```
+
+Cada peça tem um papel:
+
+- **`import('news/App')`**: um import dinâmico comum. O Module Federation intercepta, baixa o mini app e devolve o módulo exposto. O nome é `<remote>/<chave do exposes sem o ./>`, e a URL de onde ele baixa vem do `getRemotes` (veja [Como o host chega na pasta certa](#como-o-host-chega-na-pasta-certa)).
+- **`lazy`**: só faz o import quando a aba renderiza pela primeira vez. Quem nunca abre a aba nunca baixa o mini app.
+- **`Suspense`**: mostra o spinner enquanto o download acontece.
+- **`ErrorBoundary`** (do pacote `react-error-boundary`): se não houver internet ou o CDN falhar, mostra a mensagem, e o resto do app continua funcionando.
+- **`remotes.d.ts`**: o TypeScript não conhece `news/App`, porque esse módulo só existe em runtime. A declaração diz o que ele exporta.
+
+### Entra na navegação como qualquer tela
+
+`host/src/navigation/RootNavigator.tsx`:
+
+```tsx
+import { NavigationContainer } from '@react-navigation/native'
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
+
+import { NewsTab } from '../remotes/NewsTab'
+import { ProfileTab } from '../remotes/ProfileTab'
+import { HomeScreen } from '../screens/HomeScreen'
+
+const Tab = createBottomTabNavigator()
+
+export const RootNavigator = () => {
+  return (
+    <NavigationContainer>
+      <Tab.Navigator>
+        <Tab.Screen component={HomeScreen} name="Home" />
+        <Tab.Screen component={NewsTab} name="News" />
+        <Tab.Screen component={ProfileTab} name="Profile" />
+      </Tab.Navigator>
+    </NavigationContainer>
+  )
+}
+```
+
+Para o React Navigation, `NewsTab` é só mais um componente. O `ProfileTab` segue o mesmo modelo do `NewsTab`.
+
+Se o mini app tiver várias telas, o `App` dele pode renderizar um navigator próprio, aninhado na aba. Isso funciona porque `@react-navigation/native` é singleton. Se ele usar outro pacote de navegação (ex.: `@react-navigation/native-stack`), coloque esse pacote também na lista de singletons.
+
 ## Versionamento de runtime
 
 ### O problema
@@ -112,3 +208,86 @@ Suba o `runtimeVersion` sempre que mudar:
 Depois de subir, publique os mini apps na pasta nova **antes** de liberar o APK novo na loja. APKs antigos continuam lendo `live/<versão antiga>` e não quebram. Mudança que não mexe no contrato (bug fix, tela nova dentro do mini app) vai para a pasta atual, sem subir o número.
 
 Para entender como o `runtimeVersion` e o `requiredVersion` trabalham juntos, quando subir o número e o que quebra, veja o [capítulo 5](05-versoes.md).
+
+## Rodando em dev
+
+Com o Metro, há um dev server só. Aqui, **cada pacote tem o seu**: o host e cada mini app sobem um dev server próprio, cada um numa porta.
+
+### Ligando o Re.Pack no lugar do Metro
+
+Em cada pacote (host e mini apps), o `react-native.config.js` troca os comandos `start` e `bundle` do Metro pelos do Re.Pack:
+
+`react-native.config.js`:
+
+```js
+module.exports = {
+  commands: require('@callstack/repack/commands/rspack')
+}
+```
+
+Isso cobre o `react-native start` e o `react-native bundle`. Nos builds de release do iOS, a fase "Bundle React Native code and images" do Xcode também precisa usar o Re.Pack; o guia de migração do Metro, na doc do Re.Pack, mostra o ajuste. Num projeto novo, o `npx @callstack/repack-init` automatiza boa parte dessa configuração.
+
+### Uma porta por pacote
+
+| Pacote | Porta |
+|---|---|
+| `host` | 8081 (a padrão) |
+| `mini-app-news` | 9000 |
+| `mini-app-profile` | 9001 |
+
+`mini-app-news/package.json`:
+
+```json
+{
+  "scripts": {
+    "start": "react-native start --port 9000"
+  }
+}
+```
+
+### O host aponta para o `localhost`
+
+Em dev, o host precisa buscar o mini app no dev server dele, e não no CDN. Esta é a versão final do `getRemotes`: a variável `LOCAL_REMOTES` diz quais mini apps vêm do `localhost`, e os outros continuam vindo do CDN.
+
+`packages/host/rspack/getRemotes.mjs`:
+
+```js
+import sdkPackage from '@my-org/sdk/package.json' with { type: 'json' }
+
+const CDN_URL = 'https://cdn.example.com'
+const CHANNEL = 'live'
+const DEV_PORTS = { news: 9000, profile: 9001 }
+const LOCAL_REMOTES = (process.env.LOCAL_REMOTES ?? '').split(',')
+
+export const getRemotes = ({ platform }) => {
+  return Object.fromEntries(
+    Object.keys(DEV_PORTS).map(name => {
+      const base = LOCAL_REMOTES.includes(name)
+        ? `http://localhost:${DEV_PORTS[name]}`
+        : `${CDN_URL}/${CHANNEL}/${sdkPackage.runtimeVersion}/${name}`
+
+      return [name, `${name}@${base}/${platform}/mf-manifest.json`]
+    })
+  )
+}
+```
+
+Assim você só precisa rodar o dev server do mini app em que está mexendo.
+
+### Passo a passo
+
+```bash
+# terminal 1: dev server do mini app
+pnpm --filter mini-app-news start
+
+# terminal 2: dev server do host, buscando o news no localhost
+LOCAL_REMOTES=news pnpm --filter host start
+
+# só no emulador Android: libera a porta do mini app
+adb reverse tcp:9000 tcp:9000
+
+# terminal 3: instala e abre o app
+pnpm --filter host android
+```
+
+O `adb reverse` é a pegadinha mais comum. No emulador Android, `localhost` é o próprio emulador, e não o seu computador. O `react-native run-android` já libera a porta 8081 do host, mas não as portas dos mini apps. Sem isso, a aba do mini app cai no `ErrorBoundary`. O simulador do iOS não precisa disso.
