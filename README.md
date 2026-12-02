@@ -4,6 +4,12 @@ Patterns for splitting a React Native super app (Re.Pack + Module Federation v2)
 
 The official docs of Re.Pack, Module Federation and Redux explain each tool on its own. What they leave in limbo is how to put them together: where code lives, who owns the store, how a mini app adds its own state without importing the host, and what breaks when a singleton is duplicated. This repo fills that gap.
 
+> **A note before you dive in**
+>
+> This guide reflects my own opinion and the way I see this architecture. It is not the one right way, and it does not claim other approaches are wrong. It is simply a combination of several well-known patterns, brought together in one place and explained end to end.
+>
+> If you see things differently, spot a mistake or know a better way, I would love to hear it. Contributions and improvements are always welcome: open an issue or send a pull request.
+
 ## Languages
 
 | | |
