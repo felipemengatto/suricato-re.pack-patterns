@@ -1,0 +1,25 @@
+# suricato-re.pack-patterns
+
+Patterns for splitting a React Native super app (Re.Pack + Module Federation v2) into **host**, **mini apps** and a **shared SDK**, with **one singleton Redux store** (Redux Toolkit + thunks + duck pattern) shared safely across all of them.
+
+The official docs of Re.Pack, Module Federation and Redux explain each tool on its own. What they leave in limbo is how to put them together: where code lives, who owns the store, how a mini app adds its own state without importing the host, and what breaks when a singleton is duplicated. This repo fills that gap.
+
+## Languages
+
+| | |
+|---|---|
+| 🇧🇷 Português | [docs/pt-BR](docs/pt-BR/README.md) |
+| 🇺🇸 English | [docs/en](docs/en/README.md) |
+| 🇪🇸 Español | [docs/es](docs/es/README.md) |
+
+## Chapters (same in every language)
+
+1. Architecture: host, mini apps and SDK
+2. Shared dependencies and singletons
+3. One store: Redux Toolkit + duck pattern
+4. Thunks and API calls
+5. Rules and checklist
+
+## License
+
+MIT

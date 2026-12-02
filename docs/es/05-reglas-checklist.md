@@ -1,0 +1,34 @@
+# 5. Reglas y checklist
+
+## Reglas
+
+1. Solo el host tiene código nativo, crea la store y renderiza el `<Provider>`.
+2. La mini app importa solo del SDK.
+3. Toda lib usada por el host y la mini app está en la lista de singletons, con sus subrutas.
+4. Host `eager: true`, mini app `eager: false`, `requiredVersion` = versión instalada.
+5. El SDK exporta fábricas (`createAppStore`, `createApi`), no instancias.
+6. El estado de la mini app entra por `slice.injectInto(rootReducer)`, con nombre prefijado.
+7. La API solo en un thunk, dentro del duck del dueño.
+8. Un selector derivado usa `createSelector`.
+9. Si cambió la API del SDK, lo nativo o la forma de la store raíz → sube el `runtimeVersion`.
+10. Carga las mini apps con `loadRemote` + `ErrorBoundary` en el host, para que una falla de red no tumbe la app.
+
+## Checklist antes del merge
+
+- [ ] ¿Algún import de una mini app apunta al host u otra mini app?
+- [ ] ¿Una lib nueva usada en más de un paquete entró en `shared-deps.json`?
+- [ ] ¿Una lib nueva tiene código nativo? Entonces entró en el host y el `runtimeVersion` subió.
+- [ ] ¿El slice nuevo tiene nombre prefijado y se inyecta, no se agrega en el host?
+- [ ] ¿Algún componente llama a `fetch`?
+- [ ] ¿Algún selector crea un array/objeto nuevo sin `createSelector`?
+- [ ] ¿El thunk tiene `condition` para no duplicar peticiones?
+
+## Errores comunes y causa
+
+| Síntoma | Causa probable |
+|---|---|
+| `could not find react-redux context value` | `react-redux` no es singleton, o la mini app creó su propio `<Provider>` |
+| `Invalid hook call` | dos copias de `react` |
+| El estado de la mini app desaparece al reabrir | slice inyectado con el mismo nombre por otra mini app |
+| Funciona en dev, se rompe en producción | `requiredVersion: '*'` ocultando una versión divergente |
+| La app instalada se rompe tras el deploy de una mini app | la API del SDK cambió sin subir `runtimeVersion` |
