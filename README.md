@@ -1,4 +1,6 @@
-# suricato-re.pack-patterns
+![React Native Super App Patterns: Re.Pack, Module Federation and Redux Toolkit](assets/social-preview.png)
+
+# React Native Super App Patterns
 
 Patterns for splitting a React Native super app (Re.Pack + Module Federation v2) into **host**, **mini apps** and a **shared SDK**, with **one singleton Redux store** (Redux Toolkit + thunks + duck pattern) shared safely across all of them.
 

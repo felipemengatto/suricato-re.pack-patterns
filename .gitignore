@@ -3,3 +3,6 @@ posts/
 
 # Secrets
 .env
+
+# macOS
+.DS_Store
